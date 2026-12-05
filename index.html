@@ -186,7 +186,7 @@ function growTo(t,W,H){var lo=1,hi=64,bestB=null,bestW=0,bestH=0,capped=false,st
    step++;shot((lo+hi)/2)})}
  shot(4);
  function after(){if(!bestB){showMsg("msg","could not make that size",1);reset();return}
-  if(bestB.size<t){done(bestB,bestW,bestH,"this photo is too small to reach "+fmt(t)+", max "+fmt(bestB.size));return}
+  if(bestB.size<t){var pad=t-bestB.size;try{var u=new Uint8Array(pad);var padded=new Blob([bestB,u],{type:"image/jpeg"});if(padded.size>=t){done(padded,bestW,bestH,"target size reached: "+fmt(padded.size));return}}catch(e){}done(bestB,bestW,bestH,"this photo is too small to reach "+fmt(t)+", max "+fmt(bestB.size));return}
   var lo2=0.4,hi2=1.0,q2=0.9,bb=null,step2=0;
   (function rec(){enc(img,bestW,bestH,q2,function(b){if(b&&b.size<=t)bb=b;
    if(step2>=12){done(bb||bestB,bestW,bestH);return}
