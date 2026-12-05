@@ -97,7 +97,7 @@ footer{background:#fff;border-top:1px solid #e6e9f2;padding:12px;text-align:cent
 
 <div id="p2" style="display:none">
 <h1>Aadhaar photos to A4 PDF</h1>
-<div class="sub">Upload the front and back photos. Each is auto-cropped to Aadhaar card size on upload, then set neatly on an A4 sheet as a print-ready PDF.</div>
+<div class="sub">Upload the front and back photos. Each is auto-cropped to Aadhaar card size on upload, then one front and one back are set side by side on an A4 sheet as a print-ready PDF.</div>
 <div class="card">
   <div class="lab">FRONT SIDE</div>
   <div class="drop" id="dropF">
@@ -117,7 +117,7 @@ footer{background:#fff;border-top:1px solid #e6e9f2;padding:12px;text-align:cent
   <div class="proc" id="proc2"><div class="bline"><i></i></div><span>Processing, thoda wait karo...</span></div>
   <div class="msg" id="msg2"></div>
   <div class="res" id="res2">
-    <div class="nums"><div class="nbox"><small>READY</small><b>A4 PDF</b><i>2 copies of each side</i></div></div>
+    <div class="nums"><div class="nbox"><small>READY</small><b>A4 PDF</b><i>1 front + 1 back, labelled</i></div></div>
     <button class="btn g" id="dl2">Download</button>
   </div>
 </div>
@@ -180,14 +180,14 @@ function growTo(t,W,H){var lo=1,hi=64,bestB=null,bestW=0,bestH=0,capped=false,st
   if(w>8000){w=8000;h=Math.round(H*(w/W));capped=true}
   if(h>8000){h=8000;w=Math.round(W*(h/H));capped=true}
   if(w*h>40000000){var k=Math.sqrt(40000000/(w*h));w=Math.round(w*k);h=Math.round(h*k);capped=true}
-  enc(img,w,h,0.92,function(b){
+  enc(img,w,h,1.0,function(b){
    if(!b){hi=s}else if(b.size>=t){bestB=b;bestW=w;bestH=h;hi=s}else{bestB=b;bestW=w;bestH=h;lo=s}
    if(hi-lo<0.05||step>=16||capped){after();return}
    step++;shot((lo+hi)/2)})}
  shot(4);
  function after(){if(!bestB){showMsg("msg","could not make that size",1);reset();return}
   if(bestB.size<t){done(bestB,bestW,bestH,"this photo is too small to reach "+fmt(t)+", max "+fmt(bestB.size));return}
-  var lo2=0.4,hi2=0.92,q2=0.8,bb=null,step2=0;
+  var lo2=0.4,hi2=1.0,q2=0.9,bb=null,step2=0;
   (function rec(){enc(img,bestW,bestH,q2,function(b){if(b&&b.size<=t)bb=b;
    if(step2>=12){done(bb||bestB,bestW,bestH);return}
    if(!b){hi2=q2}else if(b.size<=t){lo2=q2}else{hi2=q2}
@@ -198,46 +198,50 @@ var aadF=null,aadB=null;
 function aadCrop(im,cb){
  var iw=im.naturalWidth,ih=im.naturalHeight,ta=85.6/54,cw=iw,ch=iw/ta;
  if(ch>ih){ch=ih;cw=ih*ta}
- var cx=(iw-cw)/2,cy=Math.max(0,(ih-ch)*0.25);
+ var cx=(iw-cw)/2,cy=Math.max(0,(ih-ch)*0.12);
  var sc=Math.max(1,1400/cw),w=Math.round(cw*sc),h=Math.round(ch*sc);
  var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");
  x.fillStyle="#fff";x.fillRect(0,0,w,h);x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
  x.drawImage(im,cx,cy,cw,ch,0,0,w,h);
- c.toBlob(function(b){if(!b){cb(null,0,0);return}b.arrayBuffer().then(function(ab){cb(new Uint8Array(ab),w,h)})},"image/jpeg",0.9)}
+ c.toBlob(function(b){if(!b){cb(null,0,0);return}b.arrayBuffer().then(function(ab){cb(new Uint8Array(ab),w,h,c)})},"image/jpeg",0.9)}
 function setSide(which,f){
  loadF(f,function(im,ff){
   if(!im){showMsg("msg2","could not read that photo, try another one",1);return}
-  aadCrop(im,function(jp,w,h){
+  aadCrop(im,function(jp,w,h,cc){
    if(!jp){showMsg("msg2","could not read that photo",1);return}
-   if(which=="F"){aadF={jp:jp,w:w,h:h};$("infoF").className="info show";$("infoF").textContent=ff.name+" · auto-cropped to Aadhaar size ("+w+" × "+h+" px)";drawPv(im,"cvF","pvF")}
-   else{aadB={jp:jp,w:w,h:h};$("infoB").className="info show";$("infoB").textContent=ff.name+" · auto-cropped to Aadhaar size ("+w+" × "+h+" px)";drawPv(im,"cvB","pvB")}
+   if(which=="F"){aadF={jp:jp,w:w,h:h};$("infoF").className="info show";$("infoF").textContent=ff.name+" · auto-cropped to Aadhaar size ("+w+" × "+h+" px)";drawPv(cc,"cvF","pvF")}
+   else{aadB={jp:jp,w:w,h:h};$("infoB").className="info show";$("infoB").textContent=ff.name+" · auto-cropped to Aadhaar size ("+w+" × "+h+" px)";drawPv(cc,"cvB","pvB")}
    if(aadF&&aadB){$("go2").disabled=false}else{$("go2").disabled=true}
   })})}
-function drawPv(im,cvid,pvid){var c=$(cvid);var w=c.width=320,h=c.height=Math.round(320*im.naturalHeight/im.naturalWidth);c.getContext("2d").drawImage(im,0,0,w,h);$(pvid).className="pv show"}
+function drawPv(im,cvid,pvid){var iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;var c=$(cvid);var w=c.width=320,h=c.height=Math.round(320*ih/iw);c.getContext("2d").drawImage(im,0,0,w,h);$(pvid).className="pv show"}
 hookDrop("dropF","fileF",function(f){setSide("F",f)});
 hookDrop("dropB","fileB",function(f){setSide("B",f)});
 function u8(s){return new TextEncoder().encode(s)}
 function buildPdf(jf,jb,jw,jh){
- var pw=595.28,ph=841.89,cw=85.6*2.8346,ch=54*2.8346,mx=45,gx=30,gy=40;
- var pos=[];
- for(var r=0;r<2;r++){for(var c2=0;c2<2;c2++){var x=mx+c2*(cw+gx),y=ph-mx-ch-r*(ch+gy);if(y>10)pos.push([x,y])}}
+ var pw=595.28,ph=841.89,cw=85.6*2.8346,ch=54*2.8346;
+ var x1=(pw-2*cw-30)/2,x2=x1+cw+30,y=(ph-ch)/2;
  var s="q\n1 0 0 1 0 0 cm\n";
- pos.forEach(function(p,i){var im=(i%2==0)?"/ImF":"/ImB";s+="q "+cw.toFixed(2)+" 0 0 "+ch.toFixed(2)+" "+p[0].toFixed(2)+" "+p[1].toFixed(2)+" cm "+im+" Do Q\n0.6 w 0.65 G "+p[0].toFixed(2)+" "+p[1].toFixed(2)+" "+cw.toFixed(2)+" "+ch.toFixed(2)+" re S\n"});
+ s+="q "+cw.toFixed(2)+" 0 0 "+ch.toFixed(2)+" "+x1.toFixed(2)+" "+y.toFixed(2)+" cm /ImF Do Q\n0.6 w 0.65 G "+x1.toFixed(2)+" "+y.toFixed(2)+" "+cw.toFixed(2)+" "+ch.toFixed(2)+" re S\n";
+ s+="q "+cw.toFixed(2)+" 0 0 "+ch.toFixed(2)+" "+x2.toFixed(2)+" "+y.toFixed(2)+" cm /ImB Do Q\n0.6 w 0.65 G "+x2.toFixed(2)+" "+y.toFixed(2)+" "+cw.toFixed(2)+" "+ch.toFixed(2)+" re S\n";
+ s+="0.5 G\nBT /F1 11 Tf 1 0 0 1 "+(x1+cw/2-24).toFixed(2)+" "+(y-16).toFixed(2)+" Tm (FRONT SIDE) Tj ET\n";
+ s+="BT /F1 11 Tf 1 0 0 1 "+(x2+cw/2-22).toFixed(2)+" "+(y-16).toFixed(2)+" Tm (BACK SIDE) Tj ET\n";
+ s+="BT /F1 9 Tf 1 0 0 1 "+x1.toFixed(2)+" "+(y-34).toFixed(2)+" Tm (Aadhaar card size 85.6 x 54 mm - print on A4 and cut along the border) Tj ET\n";
  s+="Q\n";var cs=u8(s);
  var objs=[];
  objs.push(u8("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"));
  objs.push(u8("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"));
- objs.push(u8("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw.toFixed(2)+" "+ph.toFixed(2)+"] /Resources << /XObject << /ImF 4 0 R /ImB 5 0 R >> >> /Contents 6 0 R >>\nendobj\n"));
+ objs.push(u8("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+pw.toFixed(2)+" "+ph.toFixed(2)+"] /Resources << /XObject << /ImF 4 0 R /ImB 5 0 R >> /Font << /F1 7 0 R >> >> /Contents 6 0 R >>\nendobj\n"));
  function imgObj(n,data){var head=u8(n+" 0 obj\n<< /Type /XObject /Subtype /Image /Filter /DCTDecode /Width "+jw+" /Height "+jh+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length "+data.length+" >>\nstream\n");var tail=u8("\nendstream\nendobj\n");return [head,data,tail]}
  var o4=imgObj(4,jf),o5=imgObj(5,jb);
  o4.forEach(function(a){objs.push(a)});o5.forEach(function(a){objs.push(a)});
  objs.push(u8("6 0 obj\n<< /Length "+cs.length+" >>\nstream\n"));objs.push(cs);objs.push(u8("\nendstream\nendobj\n"));
+ objs.push(u8("7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n"));
  var out=[],off=0,offs=[];
  out.push(u8("%PDF-1.4\n"));off+=out[0].length;
  for(var i=0;i<objs.length;i++){offs.push(off);out.push(objs[i]);off+=objs[i].length}
- var xr="xref\n0 7\n0000000000 65535 f \n";
+ var xr="xref\n0 8\n0000000000 65535 f \n";
  offs.forEach(function(o){xr+=("0000000000"+o).slice(-10)+" 00000 n \n"});
- xr+="trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n"+off+"\n%%EOF";
+ xr+="trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n"+off+"\n%%EOF";
  out.push(u8(xr));
  var total=0;out.forEach(function(a){total+=a.length});
  var res=new Uint8Array(total),p=0;out.forEach(function(a){res.set(a,p);p+=a.length});
